@@ -249,7 +249,7 @@ Add to `src/clang_tool_chain/manifest.py`:
 
 ```python
 # Add base URL constant
-NEWTOOL_MANIFEST_BASE_URL = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/newtool"
+NEWTOOL_MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/newtool"
 
 
 def fetch_newtool_root_manifest() -> RootManifest:
