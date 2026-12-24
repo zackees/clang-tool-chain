@@ -57,7 +57,7 @@ Release automation workflow.
 | Linux x64 | `ubuntu-latest` | x86_64 | Ubuntu 22.04 LTS |
 | Linux ARM64 | `ubuntu-24.04-arm` | ARM64 | Ubuntu 24.04 on ARM |
 | macOS Intel | `macos-15-intel` | x86_64 | macOS 15 (Sequoia) Intel |
-| macOS Apple Silicon | `macos-14` | ARM64 | macOS 14 (Sonoma) M1/M2 |
+| macOS Apple Silicon | `macos-latest` | ARM64 | Newest stable macOS image |
 
 ## Test Strategy
 
