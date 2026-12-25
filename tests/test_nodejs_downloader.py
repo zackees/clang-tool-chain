@@ -115,7 +115,7 @@ class TestNodeJSManifests:
         from urllib.request import Request, urlopen
 
         root_manifest = downloader.fetch_nodejs_root_manifest()
-        base_url = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/nodejs"
+        base_url = "https://zackees.github.io/clang-tool-chain-bins/assets/nodejs"
 
         for platform_entry in root_manifest.platforms:
             for arch_entry in platform_entry.architectures:

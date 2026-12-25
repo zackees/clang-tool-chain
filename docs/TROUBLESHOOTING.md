@@ -83,7 +83,7 @@ ls ~/.clang-tool-chain/
 
 3. **Check GitHub raw content access:**
    ```bash
-   curl -I https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/clang/manifest.json
+   curl -I https://zackees.github.io/clang-tool-chain-bins/assets/clang/manifest.json
    ```
 
 4. **Clear partial downloads:**

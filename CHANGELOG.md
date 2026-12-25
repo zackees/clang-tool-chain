@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Manifest downloads retry 5xx, 429 and network failures, and come from GitHub Pages instead of `raw.githubusercontent.com` (#54)
+
 ### Changed
 - **Windows GNU ABI**: MinGW headers and sysroot are now integrated into the main Clang archive
   - Eliminates separate 91 MB MinGW download on first use

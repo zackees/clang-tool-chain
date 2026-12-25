@@ -9,8 +9,11 @@ Handles parsing and fetching manifest files for all toolchain components:
 """
 
 import json
+import time
 from dataclasses import dataclass
+from http.client import HTTPException
 from typing import Any, TypeVar
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from clang_tool_chain.interrupt_utils import handle_keyboard_interrupt_properly
@@ -19,17 +22,19 @@ from clang_tool_chain.logging_config import configure_logging
 # Configure logging using centralized configuration
 logger = configure_logging(__name__)
 
-# Base URLs for manifests
-MANIFEST_BASE_URL = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/clang"
-IWYU_MANIFEST_BASE_URL = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/iwyu"
-LLDB_MANIFEST_BASE_URL = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/lldb"
-EMSCRIPTEN_MANIFEST_BASE_URL = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/emscripten"
-NODEJS_MANIFEST_BASE_URL = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/nodejs"
-COSMOCC_MANIFEST_BASE_URL = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/cosmocc"
-VALGRIND_MANIFEST_BASE_URL = "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/valgrind"
-CLANG_EXTRA_MANIFEST_BASE_URL = (
-    "https://raw.githubusercontent.com/zackees/clang-tool-chain-bins/main/assets/clang-extra"
-)
+# Base URLs for manifests. GitHub Pages serves the same files as the raw git view,
+# which is throttled per client and fails under CI load (#54).
+MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/clang"
+IWYU_MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/iwyu"
+LLDB_MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/lldb"
+EMSCRIPTEN_MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/emscripten"
+NODEJS_MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/nodejs"
+COSMOCC_MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/cosmocc"
+VALGRIND_MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/valgrind"
+CLANG_EXTRA_MANIFEST_BASE_URL = "https://zackees.github.io/clang-tool-chain-bins/assets/clang-extra"
+
+# Waits between attempts to fetch a manifest: five attempts, 15 s of waiting.
+_RETRY_DELAYS_S = (1.0, 2.0, 4.0, 8.0)
 
 # Generic type variable for JSON deserialization
 T = TypeVar("T")
@@ -201,6 +206,32 @@ def _parse_manifest(data: dict[str, Any]) -> Manifest:
 # ============================================================================
 
 
+def _is_transient(error: Exception) -> bool:
+    """Whether fetching the same URL again may succeed."""
+    if isinstance(error, HTTPError):
+        return error.code == 429 or error.code >= 500
+    # OSError covers URLError, timeouts and connection resets.
+    return isinstance(error, (OSError, HTTPException))
+
+
+def _read_url(url: str) -> bytes:
+    """Read a URL, retrying transient failures with a bounded backoff."""
+    req = Request(url, headers={"User-Agent": "clang-tool-chain"})
+    for delay in (*_RETRY_DELAYS_S, None):
+        try:
+            with urlopen(req, timeout=30) as response:
+                data: bytes = response.read()
+                return data
+        except KeyboardInterrupt as ke:
+            handle_keyboard_interrupt_properly(ke)
+        except Exception as e:
+            if delay is None or not _is_transient(e):
+                raise
+            logger.warning(f"Fetching {url} failed ({e}); trying again in {delay:g} s")
+            time.sleep(delay)
+    raise AssertionError("unreachable")
+
+
 def _fetch_json_raw(url: str) -> dict[str, Any]:
     """
     Fetch and parse JSON from a URL.
@@ -216,13 +247,11 @@ def _fetch_json_raw(url: str) -> dict[str, Any]:
     """
     logger.info(f"Fetching JSON from: {url}")
     try:
-        req = Request(url, headers={"User-Agent": "clang-tool-chain"})
-        with urlopen(req, timeout=30) as response:
-            data = response.read()
-            logger.debug(f"Received {len(data)} bytes from {url}")
-            result: dict[str, Any] = json.loads(data.decode("utf-8"))
-            logger.info(f"Successfully fetched and parsed JSON from {url}")
-            return result
+        data = _read_url(url)
+        logger.debug(f"Received {len(data)} bytes from {url}")
+        result: dict[str, Any] = json.loads(data.decode("utf-8"))
+        logger.info(f"Successfully fetched and parsed JSON from {url}")
+        return result
     except KeyboardInterrupt as ke:
         handle_keyboard_interrupt_properly(ke)
     except Exception as e:
