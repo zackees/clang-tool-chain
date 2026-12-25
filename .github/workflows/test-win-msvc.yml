@@ -34,6 +34,8 @@ jobs:
       uses: ilammy/msvc-dev-cmd@v1
       with:
         arch: x64
+        # The default toolset's STL headers reject the bundled Clang 21.
+        toolset: '14.44'
 
     - name: Verify MSVC SDK environment
       run: |

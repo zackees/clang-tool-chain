@@ -48,6 +48,8 @@ jobs:
     - name: Download and install toolchain
       run: |
         uv run clang-tool-chain-c --version
+        # A separate 500 MB download; the tests allow each command only 30 s.
+        uv run clang-tool-chain-format --version
       shell: bash
       timeout-minutes: 20
 
