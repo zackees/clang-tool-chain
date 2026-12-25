@@ -30,8 +30,8 @@ jobs:
 
     - name: Install uv
       run: |
-        curl -LsSf https://astral.sh/uv/install.sh | sh
-      shell: bash
+        irm https://astral.sh/uv/install.ps1 | iex
+      shell: powershell
 
     - name: Install package
       run: |

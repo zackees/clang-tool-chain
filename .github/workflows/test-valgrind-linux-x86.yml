@@ -17,7 +17,8 @@ concurrency:
 jobs:
   test-valgrind-linux-x86:
     name: Valgrind (Linux x86_64)
-    runs-on: ubuntu-latest
+    # The bundled lld needs libxml2.so.2, which Ubuntu 26.04 dropped (#61).
+    runs-on: ubuntu-24.04
 
     steps:
     - name: Checkout code
